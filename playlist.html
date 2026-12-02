@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playlist • AI Podcast Discovery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* --- Reset & Base --- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; }
+
+    :root {
+      --bg: #0b0c10;
+      --surface: #12141e;
+      --raised: #181a28;
+      --border: #222436;
+      --text: #e8eaed;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --play: #22c55e;
+      --download: #3b82f6;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 16px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+
+    /* --- Typography --- */
+    h1, h2, h3, .brand { font-family: 'Space Grotesk', sans-serif; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+    h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+
+    /* --- Header (sticky) --- */
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(11, 12, 16, 0.9);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner { max-width: 800px; margin: 0 auto; padding: 1rem var(--space-3); display: flex; align-items: center; gap: var(--space-3); }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-right: auto;
+    }
+    .brand mark { background: var(--accent); color: #000; padding: 0 0.2em; border-radius: 0.2em; }
+    .nav-link {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+    }
+    .nav-link:hover { color: var(--text); background: var(--raised); }
+
+    /* --- Main Content --- */
+    main { max-width: 800px; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: var(--space-3); }
+
+    .hero {
+      text-align: center;
+      padding: var(--space-3) 1rem 1rem;
+    }
+    .hero h1 { margin-bottom: var(--space-2); }
+    .hero p { color: var(--text-muted); max-width: 60ch; margin: 0 auto; }
+
+    /* --- Now Playing Bar --- */
+    .now-playing {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: var(--space-3);
+      display: grid;
+      grid-template-columns: 72px 1fr auto;
+      gap: var(--space-3);
+      align-items: center;
+    }
+    .np-cover {
+      width: 72px; height: 72px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .np-info { min-width: 0; }
+    .np-title { font-size: 1rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .np-artist { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.15rem; }
+    .np-duration { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+
+    /* --- Audio Controls --- */
+    .player {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: var(--space-3);
+      display: grid;
+      gap: var(--space-3);
+    }
+    .progress-wrap { width: 100%; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .player-controls { display: flex; align-items: center; gap: var(--space-3); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.8rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-play { background: var(--play); color: #fff; }
+    .btn-play:hover { background: #16a34a; }
+    .btn-play:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: var(--raised); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-download { background: var(--download); color: #fff; }
+    .btn-download:hover { background: #2563eb; }
+    .time { font-size: 0.75rem; color: var(--text-muted); min-width: 32px; text-align: center; }
+
+    /* --- Playlist --- */
+    .playlist { display: grid; gap: var(--space-2); }
+    .track {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: var(--space-2) var(--space-3);
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      gap: var(--space-2);
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .track:hover { background: var(--raised); border-color: var(--accent); }
+    .track.active { background: var(--raised); border-color: var(--play); }
+    .track-cover {
+      width: 48px; height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .track-info { min-width: 0; }
+    .track-title { font-size: 0.9rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem; }
+    .track-duration { font-size: 0.75rem; color: var(--text-muted); text-align: right; white-space: nowrap; }
+    .track-actions { display: flex; gap: 0.3rem; justify-content: flex-end; opacity: 0; }
+    .track:hover .track-actions, .track.active .track-actions { opacity: 1; }
+    .track-actions .btn { padding: 0.3rem 0.5rem; font-size: 0.75rem; }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding: 1.5rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .now-playing { grid-template-columns: 56px 1fr; }
+      .np-duration { grid-column: 2; text-align: right; margin-top: 0.25rem; }
+      .player-controls { flex-wrap: wrap; justify-content: center; }
+      .track { grid-template-columns: 40px 1fr auto; }
+      .track-actions { display: none; }
+      .track.active .track-actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="/" class="brand"><mark>AI</mark> Podcast Discovery</a>
+    <a href="/" class="nav-link">&#8592; Back to shows</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Suara Lokal, Cerita Global</h1>
+    <p>Podcast internasional dalam adaptasi lokal, siap diputar kapan saja.</p>
+  </section>
+
+  <div class="now-playing" id="nowPlaying" style="display:none;">
+    <img class="np-cover" id="npCover" src="" alt="Cover" loading="lazy">
+    <div class="np-info">
+      <div class="np-title" id="npTitle">—</div>
+      <div class="np-artist" id="npArtist">No cover</div>
+    </div>
+    <div class="np-duration" id="npDuration">0:00</div>
+  </div>
+
+  <div class="player">
+    <div class="progress-wrap">
+      <input type="range" id="progress" min="0" max="100" value="0">
+    </div>
+    <div class="player-controls">
+      <span class="time" id="currentTime">0:00</span>
+      <button class="btn btn-play" id="btnPlay" disabled>&#9654; Play</button>
+      <button class="btn btn-ghost" id="btnPrev" disabled>&#9664; Prev</button>
+      <button class="btn btn-ghost" id="btnNext" disabled>Next &#9654;</button>
+      <span class="time" id="duration">0:00</span>
+    </div>
+  </div>
+
+  <section>
+    <h2 style="margin-bottom:var(--space-2);">Episodes</h2>
+    <div class="playlist" id="playlist"></div>
+    <div id="error" style="color:#ef4444;font-size:0.85rem;margin-bottom:1rem;display:none;"></div>
+  </section>
+</main>
+
+<footer>
+  AI Podcast Discovery &middot; <a href="/" style="color:var(--text);text-decoration:underline;">Back to shows</a>
+</footer>
+
+<script>
+const AUDIO = new Audio();
+const PLAYLIST_EL = document.getElementById('playlist');
+const ERROR_EL = document.getElementById('error');
+const NOW_PLAYING = document.getElementById('nowPlaying');
+const NP_COVER = document.getElementById('npCover');
+const NP_TITLE = document.getElementById('npTitle');
+const NP_ARTIST = document.getElementById('npArtist');
+const NP_DURATION = document.getElementById('npDuration');
+const BTN_PLAY = document.getElementById('btnPlay');
+const BTN_PREV = document.getElementById('btnPrev');
+const BTN_NEXT = document.getElementById('btnNext');
+const PROGRESS = document.getElementById('progress');
+const CURRENT_TIME = document.getElementById('currentTime');
+const DURATION_EL = document.getElementById('duration');
+
+let tracks = [];
+let activeIndex = null;
+
+function fmtTime(sec) {
+  if (!sec || isNaN(sec)) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  return m + ':' + s;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadPlaylist() {
+  return fetch('playlist.json', { cache: 'no-cache' })
+    .then(res => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(data => {
+      tracks = Array.isArray(data) ? data : [];
+      render();
+    })
+    .catch(err => {
+      console.error(err);
+      ERROR_EL.textContent = 'Gagal memuat playlist: ' + err.message;
+      ERROR_EL.style.display = 'block';
+      render();
+    });
+}
+
+function render() {
+  if (!tracks || tracks.length === 0) {
+    PLAYLIST_EL.innerHTML = '<div class="empty">Belum ada episode. Tambahkan track di playlist.json dan upload MP3-nya ke Vercel Blob.</div>';
+    NOW_PLAYING.style.display = 'none';
+    BTN_PLAY.disabled = true;
+    return;
+  }
+
+  PLAYLIST_EL.innerHTML = tracks.map((t, i) => `
+    <div class="track ${i === activeIndex ? 'active' : ''}" data-index="${i}">
+      ${t.cover ? `<img class="track-cover" src="${escapeHtml(t.cover)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` : ''}
+      ${!t.cover ? `<div class="track-cover track-art-ph" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem;">&#127908;</div>` : ''}
+      <div class="track-info">
+        <div class="track-title">${escapeHtml(t.title)}</div>
+        <div class="track-meta">${escapeHtml(t.duration || '')} &middot; ${escapeHtml(t.id || '')}</div>
+      </div>
+      <div class="track-duration">${escapeHtml(t.duration || '')}</div>
+    </div>
+  `).join('');
+
+  // attach click handlers
+  PLAYLIST_EL.querySelectorAll('.track').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.index);
+      playTrack(idx);
+    });
+  });
+
+  updateNowPlayingUI();
+}
+
+function playTrack(index) {
+  if (index < 0 || index >= tracks.length) return;
+  const t = tracks[index];
+  if (!t.audio) {
+    ERROR_EL.textContent = 'File audio belum tersedia untuk track ini.';
+    ERROR_EL.style.display = 'block';
+    return;
+  }
+  ERROR_EL.style.display = 'none';
+  activeIndex = index;
+
+  AUDIO.src = t.audio;
+  AUDIO.play().catch(err => {
+    console.error('Playback failed:', err);
+    ERROR_EL.textContent = 'Putar audio gagal: ' + err.message;
+    ERROR_EL.style.display = 'block';
+  });
+
+  NP_TITLE.textContent = t.title || '—';
+  NP_ARTIST.textContent = t.id || 'No cover';
+  NP_COVER.src = t.cover || '';
+  NP_COVER.style.display = t.cover ? 'block' : 'none';
+  NP_DURATION.textContent = t.duration || '0:00';
+  NOW_PLAYING.style.display = 'grid';
+
+  BTN_PLAY.disabled = false;
+  BTN_PREV.disabled = index === 0;
+  BTN_NEXT.disabled = index === tracks.length - 1;
+
+  render();
+}
+
+function togglePlay() {
+  if (AUDIO.paused) AUDIO.play();
+  else AUDIO.pause();
+}
+
+function formatDuration(sec) {
+  if (!sec || isNaN(sec)) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  return m + ':' + s;
+}
+
+// Audio event bindings
+AUDIO.addEventListener('loadedmetadata', () => {
+  PROGRESS.max = AUDIO.duration;
+  DURATION_EL.textContent = formatDuration(AUDIO.duration);
+  NP_DURATION.textContent = formatDuration(AUDIO.duration);
+});
+
+AUDIO.addEventListener('timeupdate', () => {
+  PROGRESS.value = AUDIO.currentTime;
+  CURRENT_TIME.textContent = formatDuration(AUDIO.currentTime);
+});
+
+AUDIO.addEventListener('play', () => {
+  BTN_PLAY.innerHTML = '&#10074;&#10074; Pause';
+});
+AUDIO.addEventListener('pause', () => {
+  BTN_PLAY.innerHTML = '&#9654; Play';
+});
+AUDIO.addEventListener('ended', () => {
+  if (activeIndex !== null && activeIndex < tracks.length - 1) {
+    playTrack(activeIndex + 1);
+  } else {
+    BTN_PLAY.textContent = '&#9654; Play';
+  }
+});
+
+PROGRESS.addEventListener('input', () => {
+  AUDIO.currentTime = PROGRESS.value;
+});
+
+BTN_PLAY.addEventListener('click', togglePlay);
+BTN_PREV.addEventListener('click', () => {
+  if (activeIndex !== null && activeIndex > 0) playTrack(activeIndex - 1);
+});
+BTN_NEXT.addEventListener('click', () => {
+  if (activeIndex !== null && activeIndex < tracks.length - 1) playTrack(activeIndex + 1);
+});
+
+function updateNowPlayingUI() {
+  if (!tracks || tracks.length === 0 || activeIndex === null) return;
+  const t = tracks[activeIndex];
+  NP_TITLE.textContent = t.title || '—';
+  NP_ARTIST.textContent = t.id || 'No cover';
+  NP_COVER.src = t.cover || '';
+  NP_COVER.style.display = t.cover ? 'block' : 'none';
+  NP_DURATION.textContent = t.duration || '0:00';
+  NOW_PLAYING.style.display = 'grid';
+  BTN_PLAY.disabled = false;
+  BTN_PREV.disabled = activeIndex === 0;
+  BTN_NEXT.disabled = activeIndex === tracks.length - 1;
+}
+
+loadPlaylist().then(() => {
+  if (tracks.length > 0) {
+    activeIndex = 0;
+    AUDIO.src = tracks[0].audio;
+    updateNowPlayingUI();
+  }
+});
+</script>
+
+</body>
+</html>

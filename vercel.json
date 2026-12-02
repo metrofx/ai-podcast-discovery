@@ -8,6 +8,7 @@
   "routes": [
     { "handle": "filesystem" },
     { "src": "/api/episodes", "dest": "/api/episodes.js" },
+    { "src": "/playlist", "dest": "/playlist.html" },
     { "src": "/(.*)", "dest": "/index.html" }
   ],
   "headers": [
