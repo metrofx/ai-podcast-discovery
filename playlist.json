@@ -1,10 +1,10 @@
 [
   {
-    "id": "episode-001",
-    "title": "Sample Episode (Transistor)",
-    "audio": "https://audio.transistor.fm/m/shows/78030/c955675c028f2f3c944cdc88b06cd399.mp3",
+    "id": "latentspace-010",
+    "title": "Latent Space #010",
+    "audio": "https://r5bi0fhtng4styww.public.blob.vercel-storage.com/010-latentspace.mp3",
     "duration": "0:00",
     "cover": "https://via.placeholder.com/300x300/0b0c10/6366f1?text=Podcast",
-    "description": "Episode contoh untuk preview streaming MP3."
+    "description": "Episode pertama dari playlist podcast terjemahan."
   }
 ]
